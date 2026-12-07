@@ -11,7 +11,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://personal-finance-dashboard-eight-sigma.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://personal-finance-dashboard-app.netlify.app"),
   title: "FinTrack — Personal Finance & Budget Dashboard",
   description:
     "Production-grade personal wealth and budgeting dashboard with Supabase Row Level Security, Recharts analytics, CSV stream import, and automated financial AI guidance.",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://personal-finance-dashboard-eight-sigma.vercel.app",
+    url: "https://personal-finance-dashboard-app.netlify.app",
     siteName: "FinTrack Personal Finance",
     title: "FinTrack — Personal Finance & Budget Dashboard",
     description: "Expense tracking, budget limits, subscriptions & CSV bank statement ingestion.",
