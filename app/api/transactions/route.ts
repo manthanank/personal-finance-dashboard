@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Transaction } from "@/lib/types";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 function generateDynamicRelativeTransactions(): Transaction[] {
   const now = new Date();
@@ -91,7 +92,32 @@ export async function GET(request: Request) {
   const type = searchParams.get("type");
   const category = searchParams.get("category");
 
-  let filtered = [...serverTransactions];
+  let transactions = [...serverTransactions];
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: dbRows, error } = await supabase
+        .from("transactions")
+        .select("id, date, description, amount, type, category, payment_method")
+        .order("date", { ascending: false });
+
+      if (!error && dbRows && dbRows.length > 0) {
+        transactions = dbRows.map((row) => ({
+          id: String(row.id),
+          date: String(row.date).split("T")[0],
+          description: String(row.description),
+          amount: Number(row.amount),
+          type: row.type === "income" ? "income" : "expense",
+          category: String(row.category),
+          paymentMethod: String(row.payment_method || "Card"),
+        }));
+      }
+    } catch (dbErr) {
+      console.warn("[Transactions API] Supabase query error, using in-memory:", (dbErr as Error).message);
+    }
+  }
+
+  let filtered = [...transactions];
 
   if (type) {
     filtered = filtered.filter((t) => t.type === type);
@@ -142,6 +168,28 @@ export async function POST(request: Request) {
 
     serverTransactions = [newTx, ...serverTransactions];
 
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const insertPayload: Record<string, unknown> = {
+          date: newTx.date,
+          description: newTx.description,
+          amount: newTx.amount,
+          type: newTx.type,
+          category: newTx.category,
+          payment_method: newTx.paymentMethod,
+        };
+        if (body.userId) {
+          insertPayload.user_id = body.userId;
+        }
+        const { error } = await supabase.from("transactions").insert(insertPayload);
+        if (error) {
+          console.warn("[Transactions API] Supabase insert skipped:", error.message);
+        }
+      } catch (dbErr) {
+        console.warn("[Transactions API] Supabase insert error, stored in memory:", (dbErr as Error).message);
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: "Transaction recorded",
@@ -161,6 +209,17 @@ export async function DELETE(request: Request) {
   }
 
   serverTransactions = serverTransactions.filter((t) => t.id !== id);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { error } = await supabase.from("transactions").delete().eq("id", id);
+      if (error) {
+        console.warn("[Transactions API] Supabase delete skipped:", error.message);
+      }
+    } catch (dbErr) {
+      console.warn("[Transactions API] Supabase delete error:", (dbErr as Error).message);
+    }
+  }
 
   return NextResponse.json({
     success: true,

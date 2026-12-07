@@ -4,8 +4,7 @@ import { GET as getTransactions } from "../app/api/transactions/route";
 
 describe("Personal Finance Dashboard API Routes", () => {
   it("GET /api/market-rates returns crypto and forex rates", async () => {
-    const req = new Request("http://localhost:3000/api/market-rates");
-    const res = await getRates(req);
+    const res = await getRates();
     expect(res.status).toBe(200);
 
     const data = await res.json();
